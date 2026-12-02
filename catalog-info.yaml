@@ -1,0 +1,30 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: dotnet-test-gha
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+    backstage.io/kubernetes-id: dotnet-test-gha
+    sonarqube.org/project-key: dotnet-test-gha
+    github.com/project-slug: jk7testorg/dotnet-test-gha
+    argocd/app-name: dotnet-test-gha-dev
+    prometheus.io/rule: "kube_pod_status_phase{pod=~'dotnet-test-gha.*'}|phase,kube_pod_container_status_restarts_total{pod=~'dotnet-test-gha.*'}|container"
+    prometheus.io/alert: "KubePodCrashLooping,KubeDeploymentReplicasMismatch,KubePodNotReady,KubeContainerWaiting,KubeContainerOOMKilled,KubeDeploymentRolloutStuck"
+    prometheus.io/labels: "namespace=dev"
+    grafana/overview-dashboard: 'http://34.29.242.32/grafana/d/ffuuiuytw0f0gb/backstage-view?var-pod_prefix=dotnet-test-gha&var-namespace=dev&kiosk' 
+  tags:
+    - dotnet
+    - scaffolded
+spec:
+  type: service
+  lifecycle: Dev
+  owner: user:default/madryx
+  system: dssp-platform
+  dependsOn:
+    - resource:default/github-actions
+    - resource:default/argocd
+    - resource:default/k8s-manifests
+    - resource:default/sonarqube
+    - resource:default/dockerhub-registry
+    - resource:default/prometheus
+    - resource:default/grafana
