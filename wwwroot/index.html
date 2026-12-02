@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>DSSP Task Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f3f3f3; }
+    .card { max-width: 480px; margin: 40px auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 8px #0002; }
+    h1 { text-align: center; color: #24476b; }
+    .ok { text-align: center; color: #0a9a50; }
+    .row { display: flex; gap: 8px; margin: 16px 0; }
+    .row input { flex: 1; padding: 8px; }
+    button { padding: 8px 14px; cursor: pointer; }
+    .add { background: blue; color: #fff; border: 0; border-radius: 4px; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; list-style: none; }
+    .done { text-decoration: line-through; color: #888; }
+    .foot { text-align: center; font-size: 12px; color: #666; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Financial Task Tracker</h1>
+    <p class="ok">.NET Pipeline Test Successful</p>
+    <div class="row">
+      <input id="title" placeholder="New task..." />
+      <select id="prio"><option>low</option><option selected>medium</option><option>high</option></select>
+      <button class="add" onclick="addTask()">Add</button>
+    </div>
+    <ul id="list" style="padding:0"></ul>
+    <div class="foot" id="foot"></div>
+  </div>
+
+<script>
+  // Ingress path /<app>-<ns> bina trailing slash ke bhi khulta hai,
+  // isliye base khud nikalte hain (relative URL pe depend nahi)
+  const base = location.pathname.replace(/\/+$/, '') + '/';
+  const api = p => fetch(base + p).then(r => r.json());
+
+  async function load() {
+    const tasks = await api('api/tasks');
+    document.getElementById('list').innerHTML = tasks.map(t => `
+      <li>
+        <span class="${t.status === 'done' ? 'done' : ''}">${t.title} [${t.priority}]</span>
+        <span>
+          <select onchange="setStatus(${t.id}, this.value)">
+            ${['todo','in-progress','done'].map(s => `<option ${s===t.status?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <button onclick="del(${t.id})">Delete</button>
+        </span>
+      </li>`).join('');
+  }
+  async function addTask() {
+    const title = document.getElementById('title').value.trim();
+    if (!title) return;
+    await fetch(base + 'api/tasks', { method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ title, priority: document.getElementById('prio').value }) });
+    document.getElementById('title').value = '';
+    load();
+  }
+  async function setStatus(id, status) {
+    await fetch(base + 'api/tasks/' + id, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ status }) });
+    load();
+  }
+  async function del(id) { await fetch(base + 'api/tasks/' + id, { method: 'DELETE' }); load(); }
+
+  api('api/info').then(i => {
+    document.querySelector('.ok').textContent = '.NET ' + i.title + ' | ' + i.privateLib;
+    document.getElementById('foot').textContent =
+      `Env: ${i.environment} | Uptime: ${i.uptime} | Deployed at: ${new Date(i.deployedAt).toLocaleString()}`;
+  });
+  load();
+</script>
+</body>
+</html>
