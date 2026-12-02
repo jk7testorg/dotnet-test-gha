@@ -18,7 +18,7 @@ metadata:
 spec:
   type: service
   lifecycle: Dev
-  owner: user:default/madryx
+  owner: user:default/Jaykumar-Kesavan
   system: dssp-platform
   dependsOn:
     - resource:default/github-actions
